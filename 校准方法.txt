@@ -1,0 +1,8 @@
+VIN:接恒压源即可校准
+
+VCAP:VIN接恒压源24V,VCAP接恒压源20V/15V
+
+CIN/COUT:一起校准,VIN接恒压源24V,VOUT接电子负载(恒流模式),电流设置1A/2A
+
+CCAP:
+
