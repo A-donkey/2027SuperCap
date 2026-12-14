@@ -8,23 +8,20 @@
 Sample_struct_t raw_data;
 AdcSampler_t sampler;
 
-//8位均值滤波
+//均值滤波
 static float AdcSampler_Fitter(const uint16_t *data)
 {
-    uint16_t sum = 0;
+    uint32_t sum = 0;
     for (int i = 0; i < BUF_LEN; i++) {
         sum += data[i];
     }
     return (float)sum * (1.0f / (float)BUF_LEN);
 }
 
-//线性插值拟合
-static float AdcSampler_CalibrateValue(float raw, double y1, double x1, double y2, double x2)
-{
-    double a = (y2 - y1) / (x2 - x1);
-    double b = y1 - x1 * a;
-    return (float)(raw * a + b);
-}
+//编译期常量折叠的线性插值拟合 (避免运行期软件 double 除法)
+#define ADC_CAL_GAIN(y1, x1, y2, x2)        ((float)(((double)(y2) - (double)(y1)) / ((double)(x2) - (double)(x1))))
+#define ADC_CAL_OFFSET(y1, x1, y2, x2)      ((float)((double)(y1) - (double)(x1) * (((double)(y2) - (double)(y1)) / ((double)(x2) - (double)(x1)))))
+#define ADC_CAL_LINEAR(raw, y1, x1, y2, x2) ((raw) * ADC_CAL_GAIN(y1, x1, y2, x2) + ADC_CAL_OFFSET(y1, x1, y2, x2))
 
 void AdcSampler_Init(AdcSampler_t *sampler)
 {
@@ -85,25 +82,20 @@ void AdcSampler_Calibrate(AdcSampler_t *sampler, uint16_t board_id)
     switch (board_id) {
         case 0:
             // 默认不校准
-			// sampler->vin  = AdcSampler_CalibrateValue(sampler->vin,  23.999, 24.045, 19.998, 19.980);
-			// sampler->cin  = AdcSampler_CalibrateValue(sampler->cin,  1.010,  0.975,  2.005,  2.015);
-			// sampler->cout = AdcSampler_CalibrateValue(sampler->cout, 3.000,  2.950,  4.999,  4.900);
-			// sampler->vcap = AdcSampler_CalibrateValue(sampler->vcap, 23.800, 23.579, 1.289, 1.216);
-			// sampler->ccap = AdcSampler_CalibrateValue(sampler->ccap, 1.531,  1.453,  4.966,  4.983);
             break;
         case 1:
-            sampler->vin  = AdcSampler_CalibrateValue(sampler->vin,  25.000, 25.095, 19.999, 20.105);
-            sampler->vcap = AdcSampler_CalibrateValue(sampler->vcap, 14.588, 14.298, 11.926, 11.833);
-            sampler->ccap = AdcSampler_CalibrateValue(sampler->ccap, 1.531,  1.453,  4.966,  4.983);
-            sampler->cin  = AdcSampler_CalibrateValue(sampler->cin,  1.000,  0.922,  3.000,  2.943);
-            sampler->cout = AdcSampler_CalibrateValue(sampler->cout, 0.904,  0.940,  3.904,  4.025);
+            sampler->vin  = ADC_CAL_LINEAR(sampler->vin,  23.998, 23.990, 19.998, 20.036);
+            sampler->vcap = ADC_CAL_LINEAR(sampler->vcap, 14.997, 15.003, 11.997, 11.897);
+            sampler->ccap = ADC_CAL_LINEAR(sampler->ccap, 1.000,  1.150,  2.010,  2.110);
+            sampler->cin  = ADC_CAL_LINEAR(sampler->cin,  1.010,  1.050,  2.010,  2.019);
+            sampler->cout = ADC_CAL_LINEAR(sampler->cout, 0.999,  1.096,  1.999,  2.040);
             break;
         case 2:
-            sampler->vin  = AdcSampler_CalibrateValue(sampler->vin,  25.010, 24.833, 20.010, 19.848);
-            sampler->vcap = AdcSampler_CalibrateValue(sampler->vcap, 13.974, 13.950, 10.984, 11.043);
-            sampler->ccap = AdcSampler_CalibrateValue(sampler->ccap, 5.004,  5.900,  6.370,  6.826);
-            sampler->cin  = AdcSampler_CalibrateValue(sampler->cin,  3.000,  3.058,  3.780,  3.869);
-            sampler->cout = AdcSampler_CalibrateValue(sampler->cout, 2.820,  2.841,  3.544,  3.553);
+            sampler->vin  = ADC_CAL_LINEAR(sampler->vin,  25.010, 24.833, 20.010, 19.848);
+            sampler->vcap = ADC_CAL_LINEAR(sampler->vcap, 13.974, 13.950, 10.984, 11.043);
+            sampler->ccap = ADC_CAL_LINEAR(sampler->ccap, 5.004,  5.900,  6.370,  6.826);
+            sampler->cin  = ADC_CAL_LINEAR(sampler->cin,  3.000,  3.058,  3.780,  3.869);
+            sampler->cout = ADC_CAL_LINEAR(sampler->cout, 2.820,  2.841,  3.544,  3.553);
             break;
         default:
             break;

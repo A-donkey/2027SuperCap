@@ -5,7 +5,7 @@
 //异常检测并恢复
 void ControlTask_OnTim3(ControlTask_t *self, AdcSampler_t *sampler, SuperCapComm_t *comm)
 {
-    static const uint32_t k_recover_holdoff_ticks = 10000U; // 200kHz下约50ms稳定恢复延时
+    static const uint32_t k_recover_holdoff_ticks = 500U; // 10kHz下约50ms稳定恢复延时
 
     self->can_disable_flag = (HAL_GetTick() - comm->last_tick > CAN_TIMEOUT_MS);
     self->can_disable_cnt = self->can_disable_flag ? 1 : 0;

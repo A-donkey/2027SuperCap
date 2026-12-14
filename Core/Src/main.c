@@ -107,6 +107,7 @@ int main(void)
   MX_TIM3_Init();
   MX_TIM4_Init();
   /* USER CODE BEGIN 2 */
+  HAL_Delay(200);
   ControlTask_Init(&g_control_task, &raw_data, &sampler, &converter, &g_super_cap_comm);
   /* USER CODE END 2 */
 

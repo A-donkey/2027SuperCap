@@ -15,6 +15,7 @@ typedef struct {
     // 输出
     float pout;
     float iout;
+    float iout_prev;
     float out;
 
     // 限幅

@@ -10,7 +10,7 @@ void BuckBoostConverter_Init(BuckBoostConverter_t *self)
 {
     self->buck_duty = 0.0f;
     self->boost_duty = 0.0f;
-    self->is_boost_mode = false;
+    self->mode = BUCKBOOST_MODE_BUCK;
 }
 
 void BuckBoostConverter_Update(BuckBoostConverter_t *self, float volt_ratio)
@@ -22,19 +22,27 @@ void BuckBoostConverter_Update(BuckBoostConverter_t *self, float volt_ratio)
         volt_ratio = BUCKBOOST_MIN_VOLT_RATIO;
     }
 
-    // 在 1.0 临界点附近增加微小迟滞，防止 Buck 与 Boost 模式高频反复切换抖动
-    if (!self->is_boost_mode && volt_ratio > 1.005f) {
-        self->is_boost_mode = true;
-    } else if (self->is_boost_mode && volt_ratio < 0.995f) {
-        self->is_boost_mode = false;
-    }
+    const float d_min = BUCKBOOST_MIN_ACTIVE_DUTY;
+    const float one_minus_dmin = 1.0f - d_min;
 
-    if (!self->is_boost_mode) {
-        self->buck_duty = 1.0f - volt_ratio + BUCKBOOST_CORRECTION;
-        self->boost_duty = BUCKBOOST_MIN_ACTIVE_DUTY;
+    if (volt_ratio <= BUCKBOOST_TRANS_LOW) {
+        // 纯 Buck 区：boost 侧保持最小自举刷新占空比
+        self->mode = BUCKBOOST_MODE_BUCK;
+        self->buck_duty  = 1.0f - one_minus_dmin * volt_ratio;
+        self->boost_duty = d_min;
+    } else if (volt_ratio >= BUCKBOOST_TRANS_HIGH) {
+        // 纯 Boost 区：buck 侧保持最小自举刷新占空比
+        self->mode = BUCKBOOST_MODE_BOOST;
+        self->buck_duty  = d_min;
+        self->boost_duty = 1.0f - one_minus_dmin / volt_ratio;
     } else {
-        self->buck_duty = BUCKBOOST_MIN_ACTIVE_DUTY;
-        self->boost_duty = 1.0f - (1.0f / volt_ratio) + BUCKBOOST_CORRECTION;
+        // 四开关 Buck-Boost 平滑过渡区 (0.90 ~ 1.10)：
+        // buck_duty 从 0.136 线性过渡到 0.04，boost_duty 按精确变比协同从 0.04 过渡到 0.127
+        self->mode = BUCKBOOST_MODE_BUCK_BOOST;
+        float buck_low = 1.0f - one_minus_dmin * BUCKBOOST_TRANS_LOW;
+        float alpha = (volt_ratio - BUCKBOOST_TRANS_LOW) / (BUCKBOOST_TRANS_HIGH - BUCKBOOST_TRANS_LOW);
+        self->buck_duty  = buck_low + alpha * (d_min - buck_low);
+        self->boost_duty = 1.0f - (1.0f - self->buck_duty) / volt_ratio;
     }
 
     if (self->buck_duty > BUCKBOOST_MAX_DUTY) {
@@ -48,8 +56,10 @@ void BuckBoostConverter_Update(BuckBoostConverter_t *self, float volt_ratio)
         self->boost_duty = 0.0f;
     }
 
+    HRTIM1->sCommonRegs.CR1 |= HRTIM_CR1_MUDIS;
     HRTIM1->sMasterRegs.MCMP1R = (uint32_t)((HRTIM1->sMasterRegs.MPER * (1.0f - self->buck_duty)) / 2.0f);
     HRTIM1->sMasterRegs.MCMP2R = (uint32_t)((HRTIM1->sMasterRegs.MPER * (1.0f + self->buck_duty)) / 2.0f);
     HRTIM1->sMasterRegs.MCMP3R = (uint32_t)((HRTIM1->sMasterRegs.MPER * (1.0f - self->boost_duty)) / 2.0f);
     HRTIM1->sMasterRegs.MCMP4R = (uint32_t)((HRTIM1->sMasterRegs.MPER * (1.0f + self->boost_duty)) / 2.0f);
+    HRTIM1->sCommonRegs.CR1 &= ~HRTIM_CR1_MUDIS;
 }

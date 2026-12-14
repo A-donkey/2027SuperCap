@@ -14,15 +14,16 @@
 
 #define P_CHARGE_MAX                 125.0f
 #define POWER_RAMP_RATE              10000.0f
-#define CHARGE_POWER_MARGIN          10.0f
-#define CHARGE_POWER_EXIT_MARGIN     8.0f
+#define CHARGE_POWER_RESERVE         15.0f
+#define CHARGE_POWER_MARGIN          17.0f
+#define CHARGE_POWER_EXIT_MARGIN     15.0f
 #define CHARGE_IN_MAX                90.0f
 
 #define FFD_MAX                      1.35f
 
 void ControlTask_OnTim2(ControlTask_t *self, AdcSampler_t *sampler, Sample_struct_t *raw_data, BuckBoostConverter_t *converter, SuperCapComm_t *comm);
 void ControlTask_SampleAndFilter(ControlTask_t *self, Sample_struct_t *raw_data, AdcSampler_t *sampler);
-void ControlTask_SoftStart(ControlTask_t *self, AdcSampler_t *sampler);
+void ControlTask_SoftStart(ControlTask_t *self);
 void ControlTask_ComputeControlLoop(ControlTask_t *self, AdcSampler_t *sampler, SuperCapComm_t *comm);
 
 #endif

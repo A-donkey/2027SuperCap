@@ -9,7 +9,7 @@
 #include <stdbool.h>
 
 #define SOFT_START_TIME 5000                                       // 软启动开关 5000 ms
-#define BUF_LEN         8                                          // 缓冲区长度
+#define BUF_LEN         16                                         // 缓冲区长度
 #define I_BIAS          2043                                       // 电流偏移量(电流近似为0时取ADC采样的平均值)
 #define ADC_MAXVALUE    4095                                       // adc最大值
 #define ADC_VREF        3.0f                                       // adc参考电压
@@ -18,5 +18,8 @@
 #define V_GAIN          20.0f                                      // 电压增益(PCB运放降压为1/20后采样)
 #define R_SAMP_2mR      500.0f                                     // 2mR采样电阻倒数(取决与PCB上的采样电阻阻值)
 #define R_SAMP_1mR      1000.0f                                    // 1mR采样电阻倒数(取决与PCB上的采样电阻阻值)
+
+#define GREY 1                                                     //灰色
+#define GREEN 2                                                    //绿色
 
 #endif // __PARAMETER_H__

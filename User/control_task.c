@@ -35,9 +35,9 @@ void ControlTask_Init(ControlTask_t *self, Sample_struct_t *raw_data, AdcSampler
     // 2) cap_low_vloop:  对 vcap 做 PI，期望为电容组低压下限 (11.0V)
     // 3) cloop: 对 cin 做 PI，期望取决于当前功率上限 (I_in = P_target / Vin)，恢复 Kp 提高动态响应
 	//									    kp        ki	 max   imax	    min	   imin
-    PIDController_Init(&cap_high_vloop,  0.02f, 0.00001f,  0.15f, 0.12f, -0.10f, -0.08f);//电压环
+    PIDController_Init(&cap_high_vloop,  0.10f, 0.00005f,  0.15f, 0.12f, -0.10f, -0.08f);//电压环
     PIDController_Init(&cap_low_vloop,   0.02f, 0.00001f,  0.10f, 0.08f, -0.15f, -0.12f);//低压钳位环
-    PIDController_Init(&cloop,          0.001f, 0.00001f,  0.12f, 0.10f, -0.10f, -0.08f);//电流环
+    PIDController_Init(&cloop,          0.005f, 0.00004f,  0.12f, 0.10f, -0.10f, -0.08f);//电流环
 
     self->state = SUPER_CAP_STATE_IDLE;
 

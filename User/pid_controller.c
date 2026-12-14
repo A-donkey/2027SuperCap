@@ -23,6 +23,7 @@ void PIDController_Reset(PIDController_t *pid)
 {
     pid->pout = 0.0f;
     pid->iout = 0.0f;
+    pid->iout_prev = 0.0f;
     pid->out = 0.0f;
     pid->error = 0.0f;
 }
@@ -31,6 +32,7 @@ float PIDController_Compute(PIDController_t *pid, float measure, float target)
 {
     pid->error = target - measure;
     pid->pout = pid->kp * pid->error;
+    pid->iout_prev = pid->iout;
     pid->iout += pid->ki * pid->error;
 
     if (pid->iout > pid->iout_max) {
@@ -53,22 +55,42 @@ float PIDController_Compute(PIDController_t *pid, float measure, float target)
 
 void PIDController_AntiWindup(PIDController_t *pid, float applied_out)
 {
-    if (pid->out > applied_out + 1e-5f) {
-        float max_iout = applied_out - pid->pout;
-        if (max_iout < 0.0f) {
-            max_iout = 0.0f;
+    const float k_track = 0.002f;
+    float raw_out = pid->pout + pid->iout;
+
+    if (raw_out > applied_out + 1e-5f) {
+        if (pid->error > 0.0f) {
+            pid->iout = pid->iout_prev;
         }
-        if (pid->iout > max_iout) {
-            pid->iout = max_iout;
+        float target_iout = applied_out - pid->pout;
+        if (pid->pout > 0.0f && target_iout < 0.0f) {
+            target_iout = 0.0f;
         }
-    } else if (pid->out < applied_out - 1e-5f) {
-        float min_iout = applied_out - pid->pout;
-        if (min_iout > 0.0f) {
-            min_iout = 0.0f;
+        if (target_iout > pid->iout_max) target_iout = pid->iout_max;
+        if (target_iout < pid->iout_min) target_iout = pid->iout_min;
+        if (pid->iout > target_iout) {
+            pid->iout += k_track * (target_iout - pid->iout);
         }
-        if (pid->iout < min_iout) {
-            pid->iout = min_iout;
+    } else if (raw_out < applied_out - 1e-5f) {
+        if (pid->error < 0.0f) {
+            pid->iout = pid->iout_prev;
         }
+        float target_iout = applied_out - pid->pout;
+        if (pid->pout < 0.0f && target_iout > 0.0f) {
+            target_iout = 0.0f;
+        }
+        if (target_iout > pid->iout_max) target_iout = pid->iout_max;
+        if (target_iout < pid->iout_min) target_iout = pid->iout_min;
+        if (pid->iout < target_iout) {
+            pid->iout += k_track * (target_iout - pid->iout);
+        }
+    }
+
+    if (pid->iout > pid->iout_max) {
+        pid->iout = pid->iout_max;
+    }
+    if (pid->iout < pid->iout_min) {
+        pid->iout = pid->iout_min;
     }
 
     pid->out = pid->pout + pid->iout;

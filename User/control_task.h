@@ -32,6 +32,8 @@ typedef struct ControlTask_s {
     float bus_power_target;
     float power_set;
     float volt_ratio;
+    float vcap_ffd;
+    float vin_ffd;
     float vloop_ref;
     float cloop_ref;
     float pcap;
